@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -6,6 +8,15 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.room)
 }
+
+val localProperties = Properties().apply {
+    val archivo = rootProject.file("local.properties")
+    if (archivo.exists()) archivo.inputStream().use { load(it) }
+}
+
+val apiKeyPrueba: String = System.getenv("API_KEY_PRUEBA")
+    ?: localProperties.getProperty("API_KEY_PRUEBA")
+    ?: ""
 
 android {
     namespace = "com.jesushz.spendless"
@@ -19,6 +30,8 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        buildConfigField("String", "API_KEY_PRUEBA", "\"$apiKeyPrueba\"")
 
         room {
             schemaDirectory("$projectDir/scshemas/")
