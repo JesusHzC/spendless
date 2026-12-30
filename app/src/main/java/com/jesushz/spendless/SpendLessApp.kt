@@ -35,6 +35,7 @@ class SpendLessApp: Application() {
 
         if (BuildConfig.DEBUG) {
             Timber.plant(Timber.DebugTree())
+            Timber.d("API key cargada: %b", BuildConfig.API_KEY_PRUEBA.isNotBlank())
         }
     }
 
