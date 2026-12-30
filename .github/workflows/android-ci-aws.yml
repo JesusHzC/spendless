@@ -1,0 +1,53 @@
+name: Android CI con Parameter Store
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, ci/parameter-store]
+
+permissions:
+  contents: read
+  id-token: write   # necesario para pedir el token OIDC
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v7
+
+      - name: Autenticarse en AWS
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: arn:aws:iam::418272772282:role/github-actions-spendless
+          aws-region: us-east-1
+
+      - name: Leer el parámetro
+        id: parametro
+        run: |
+          valor="$(aws ssm get-parameter \
+            --name /spendless/API_KEY_PRUEBA \
+            --with-decryption \
+            --query Parameter.Value \
+            --output text)"
+          echo "::add-mask::$valor"
+          echo "api_key=$valor" >> "$GITHUB_OUTPUT"
+
+      - name: Comprobar que el secreto llegó
+        env:
+          API_KEY_PRUEBA: ${{ steps.parametro.outputs.api_key }}
+        run: |
+          test -n "$API_KEY_PRUEBA"
+          echo "Secreto recibido correctamente"
+
+      - name: Configurar Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Compilar la app
+        env:
+          API_KEY_PRUEBA: ${{ steps.parametro.outputs.api_key }}
+        run: ./gradlew assembleDebug
